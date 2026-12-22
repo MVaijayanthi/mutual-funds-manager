@@ -3,34 +3,43 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HexFormat;
 
 public class MutualFundManager extends JFrame {
 
-   String url = "jdbc:mysql://localhost:3306/miniproj";
-String user = System.getenv("DB_USER");
-String pass = System.getenv("DB_PASSWORD");
+    private static final String DB_URL =
+            System.getenv().getOrDefault("DB_URL", "jdbc:mysql://localhost:3306/miniproj");
+   private static final String DB_USER =
+        System.getenv("DB_USER");
+
+private static final String DB_PASSWORD =
+        System.getenv("DB_PASSWORD");
 
     // Pastel Neumorphic Purple/Pink Gradient-Inspired Theme (No White)
     private final Font fontMain = new Font("Segoe UI", Font.PLAIN, 14);
     private final Font fontBold = new Font("Segoe UI", Font.BOLD, 14);
     private final Font fontHeading = new Font("Segoe UI", Font.BOLD, 22);
 
-    private final Color primaryPurple = new Color(130, 95, 215);    // Rich Purple Accent
-    private final Color sidebarBg = new Color(145, 110, 225);       // Soft Pastel Purple Sidebar
-    private final Color bgColorful = new Color(230, 215, 248);      // Soft Lavender-Pink Shell Background
-    private final Color cardBg = new Color(248, 240, 252);          // Light Soft Orchid / Cream Card Background (No White)
-    private final Color borderColor = new Color(210, 185, 238);     // Soft Purple-Tinted Border
-    private final Color textDark = new Color(55, 35, 75);           // Deep Plum Text
-    private final Color textMuted = new Color(110, 90, 135);        // Muted Lavender Text
+    private final Color primaryPurple = new Color(130, 95, 215);
+    private final Color sidebarBg = new Color(145, 110, 225);
+    private final Color bgColorful = new Color(230, 215, 248);
+    private final Color cardBg = new Color(248, 240, 252);
+    private final Color borderColor = new Color(210, 185, 238);
+    private final Color textDark = new Color(55, 35, 75);
+    private final Color textMuted = new Color(110, 90, 135);
 
     private final CardLayout rootCardLayout = new CardLayout();
     private final JPanel rootContainer = new JPanel(rootCardLayout);
 
     private final JTextField loginEmail = new JTextField();
     private final JPasswordField loginPassword = new JPasswordField();
-    private final JComboBox<String> loginRole = new JComboBox<>(new String[]{"USER", "ADMIN"});
+    private final JComboBox<String> loginRole =
+            new JComboBox<>(new String[]{"USER", "ADMIN"});
 
     private String currentEmail = "";
     private String currentRole = "USER";
@@ -40,7 +49,7 @@ String pass = System.getenv("DB_PASSWORD");
     private JLabel statusBanner;
 
     public MutualFundManager() {
-        setTitle("Mutual Fund Portfolio Manager ");
+        setTitle("Mutual Fund Portfolio Manager");
         setSize(1300, 850);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -59,7 +68,21 @@ String pass = System.getenv("DB_PASSWORD");
     // ---------------- DATABASE ----------------
 
     private Connection connect() throws SQLException {
+        if (DB_USER == null || DB_USER.isBlank()
+                || DB_PASSWORD == null || DB_PASSWORD.isBlank()) {
+            throw new SQLException("Set DB_USER and DB_PASSWORD environment variables.");
+        }
         return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+    }
+
+    private String hashPassword(String plain) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(plain.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     private void ensureTables() {
@@ -115,7 +138,9 @@ String pass = System.getenv("DB_PASSWORD");
 
         try (Connection con = connect();
              Statement st = con.createStatement()) {
-            for (String q : sql) st.executeUpdate(q);
+            for (String q : sql) {
+                st.executeUpdate(q);
+            }
         } catch (SQLException ex) {
             System.err.println("Database setup error: " + ex.getMessage());
         }
@@ -145,7 +170,7 @@ String pass = System.getenv("DB_PASSWORD");
         JButton b = new JButton(s);
         b.setFont(fontBold);
         b.setForeground(textDark);
-        b.setBackground(new Color(240, 220, 248)); // Soft pastel lavender-pink button
+        b.setBackground(new Color(240, 220, 248));
         b.setFocusPainted(false);
         b.setCursor(new Cursor(Cursor.HAND_CURSOR));
         b.setBorder(BorderFactory.createCompoundBorder(
@@ -155,7 +180,8 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private JPanel getActiveViewport() {
-        return currentRole.equals("ADMIN") ? adminViewportPanel : userViewportPanel;
+        return currentRole.equals("ADMIN")
+                ? adminViewportPanel : userViewportPanel;
     }
 
     private void showInlineMessage(String msg, boolean isError) {
@@ -163,14 +189,21 @@ String pass = System.getenv("DB_PASSWORD");
         if (viewport == null) return;
 
         JPanel banner = new JPanel(new BorderLayout(12, 6));
-        banner.setBackground(isError ? new Color(255, 225, 230) : new Color(230, 245, 235));
+        banner.setBackground(isError
+                ? new Color(255, 225, 230)
+                : new Color(230, 245, 235));
+
         banner.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(isError ? new Color(235, 140, 150) : new Color(130, 205, 160)),
+                BorderFactory.createLineBorder(
+                        isError ? new Color(235, 140, 150)
+                                : new Color(130, 205, 160)),
                 BorderFactory.createEmptyBorder(12, 16, 12, 16)));
 
         JTextArea text = new JTextArea(msg);
         text.setFont(fontMain);
-        text.setForeground(isError ? new Color(165, 30, 45) : new Color(20, 90, 50));
+        text.setForeground(isError
+                ? new Color(165, 30, 45)
+                : new Color(20, 90, 50));
         text.setBackground(banner.getBackground());
         text.setEditable(false);
         text.setLineWrap(true);
@@ -183,6 +216,7 @@ String pass = System.getenv("DB_PASSWORD");
         dismissBtn.setFocusPainted(false);
         dismissBtn.setForeground(textMuted);
         dismissBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
         dismissBtn.addActionListener(e -> {
             Container parent = banner.getParent();
             if (parent != null) {
@@ -214,6 +248,10 @@ String pass = System.getenv("DB_PASSWORD");
         showInlineMessage("Database error:\n" + ex.getMessage(), true);
     }
 
+    private BigDecimal money(BigDecimal v) {
+        return v.setScale(2, RoundingMode.HALF_UP);
+    }
+
     // ---------------- LOGIN & CREATE ACCOUNT PAGES ----------------
 
     private JPanel createLoginPage() {
@@ -234,7 +272,7 @@ String pass = System.getenv("DB_PASSWORD");
 
         JLabel subtitle = new JLabel("PORTFOLIO MANAGER", SwingConstants.CENTER);
         subtitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        subtitle.setForeground(new Color(185, 110, 195)); // Vibrant Orchid Accent
+        subtitle.setForeground(new Color(185, 110, 195));
 
         JPanel header = new JPanel(new GridLayout(2, 1, 4, 4));
         header.setBackground(cardBg);
@@ -250,21 +288,27 @@ String pass = System.getenv("DB_PASSWORD");
         welcome.setForeground(textDark);
         form.add(welcome);
 
-        JLabel lblEmail = new JLabel("Email Address"); lblEmail.setFont(fontMain);
+        JLabel lblEmail = new JLabel("Email Address");
+        lblEmail.setFont(fontMain);
         form.add(lblEmail);
+
         loginEmail.setFont(fontMain);
         form.add(loginEmail);
 
-        JLabel lblPass = new JLabel("Password"); lblPass.setFont(fontMain);
+        JLabel lblPass = new JLabel("Password");
+        lblPass.setFont(fontMain);
         form.add(lblPass);
+
         loginPassword.setFont(fontMain);
         form.add(loginPassword);
 
         JPanel rolePanel = new JPanel(new GridLayout(1, 2, 12, 0));
         rolePanel.setBackground(cardBg);
+
         JLabel roleLbl = new JLabel("Role Selection");
         roleLbl.setFont(fontMain);
         rolePanel.add(roleLbl);
+
         loginRole.setFont(fontMain);
         rolePanel.add(loginRole);
         form.add(rolePanel);
@@ -287,6 +331,7 @@ String pass = System.getenv("DB_PASSWORD");
         card.add(bottom, BorderLayout.SOUTH);
 
         loginBtn.addActionListener(e -> performLogin());
+
         createBtn.addActionListener(e -> {
             statusBanner.setText("");
             rootCardLayout.show(rootContainer, "CreateAccount");
@@ -296,42 +341,64 @@ String pass = System.getenv("DB_PASSWORD");
         return wrapper;
     }
 
+    private void setLoginError(String text) {
+        statusBanner.setForeground(new Color(200, 50, 70));
+        statusBanner.setText(text);
+    }
+
     private void performLogin() {
-        String email = loginEmail.getText().trim();
-        String pass = new String(loginPassword.getPassword());
-        String role = loginRole.getSelectedItem().toString();
+    String email = loginEmail.getText().trim();
+    String pass = new String(loginPassword.getPassword());
+    String role = loginRole.getSelectedItem().toString();
 
-        if (email.isEmpty() || pass.isEmpty()) {
-            statusBanner.setText("Please enter both email and password.");
-            return;
-        }
+    if (email.isEmpty() || pass.isEmpty()) {
+        setLoginError("Please enter both email and password.");
+        return;
+    }
 
-        String sql = "SELECT name FROM users WHERE email=? AND PASSWORD=? AND UPPER(CATEGORY)=?";
+    String sql = "SELECT `PASSWORD`, `CATEGORY` FROM users WHERE email=?";
 
-        try (Connection con = connect();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, pass);
-            ps.setString(3, role);
+    try (Connection con = connect();
+         PreparedStatement ps = con.prepareStatement(sql)) {
 
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
+        ps.setString(1, email);
+
+        try (ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                String savedPass = rs.getString("PASSWORD");
+                String savedRole = rs.getString("CATEGORY");
+
+                boolean passwordMatch = savedPass != null &&
+                        (savedPass.equals(pass) ||
+                         savedPass.equals(hashPassword(pass)));
+
+                boolean roleMatch = savedRole != null &&
+                        savedRole.trim().equalsIgnoreCase(role);
+
+                if (passwordMatch && roleMatch) {
                     statusBanner.setText("");
                     currentEmail = email;
                     currentRole = role;
-                    if (role.equals("ADMIN")) {
+
+                    if (role.equalsIgnoreCase("ADMIN")) {
                         rootCardLayout.show(rootContainer, "AdminMenu");
                     } else {
                         rootCardLayout.show(rootContainer, "UserMenu");
                     }
                 } else {
-                    statusBanner.setText("Invalid credentials or role mismatch.");
+                    setLoginError("Invalid credentials or role mismatch.");
                 }
+
+            } else {
+                setLoginError("Account not found.");
             }
-        } catch (SQLException ex) {
-            statusBanner.setText("Database error: " + ex.getMessage());
         }
+
+    } catch (SQLException ex) {
+        setLoginError("Database error: " + ex.getMessage());
     }
+}
 
     private JPanel createCreateAccountPage() {
         JPanel wrapper = new JPanel(new GridBagLayout());
@@ -354,12 +421,19 @@ String pass = System.getenv("DB_PASSWORD");
         JTextField phone = new JTextField();
         JTextField address = new JTextField();
         JPasswordField pass = new JPasswordField();
+
         JLabel regStatus = new JLabel("", SwingConstants.CENTER);
         regStatus.setFont(fontBold);
 
         JPanel p = new JPanel(new GridLayout(8, 2, 10, 10));
         p.setBackground(cardBg);
-        String[] labels = {"Full Name", "Gender", "DOB (YYYY-MM-DD)", "Email Address", "Phone Number", "Residential Address", "Password"};
+
+        String[] labels = {
+            "Full Name", "Gender", "DOB (YYYY-MM-DD)",
+            "Email Address", "Phone Number",
+            "Residential Address", "Password"
+        };
+
         JComponent[] fields = {name, gender, dob, email, phone, address, pass};
 
         for (int i = 0; i < labels.length; i++) {
@@ -369,9 +443,9 @@ String pass = System.getenv("DB_PASSWORD");
             p.add(lbl);
             p.add(fields[i]);
         }
+
         p.add(new JLabel(""));
         p.add(regStatus);
-
         card.add(p, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new GridLayout(1, 2, 12, 0));
@@ -385,7 +459,10 @@ String pass = System.getenv("DB_PASSWORD");
         card.add(bottom, BorderLayout.SOUTH);
 
         submitBtn.addActionListener(e -> {
-            if (name.getText().trim().isEmpty() || email.getText().trim().isEmpty() || pass.getPassword().length == 0) {
+            if (name.getText().trim().isEmpty()
+                    || email.getText().trim().isEmpty()
+                    || pass.getPassword().length == 0) {
+
                 regStatus.setForeground(new Color(200, 50, 70));
                 regStatus.setText("Required fields cannot be empty.");
                 return;
@@ -393,23 +470,29 @@ String pass = System.getenv("DB_PASSWORD");
 
             try {
                 Date d = Date.valueOf(dob.getText().trim());
-                String sql = "INSERT INTO users (name, gender, dob, email, phone, address, CATEGORY, PASSWORD) VALUES (?, ?, ?, ?, ?, ?, 'USER', ?)";
+
+                String sql = "INSERT INTO users "
+                        + "(name, gender, dob, email, phone, address, CATEGORY, PASSWORD) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, 'USER', ?)";
 
                 try (Connection con = connect();
                      PreparedStatement ps = con.prepareStatement(sql)) {
+
                     ps.setString(1, name.getText().trim());
                     ps.setString(2, gender.getText().trim());
                     ps.setDate(3, d);
                     ps.setString(4, email.getText().trim());
                     ps.setString(5, phone.getText().trim());
                     ps.setString(6, address.getText().trim());
-                    ps.setString(7, new String(pass.getPassword()));
-                    ps.executeUpdate();
+                    ps.setString(7, hashPassword(new String(pass.getPassword())));
 
-                    statusBanner.setForeground(new Color(20, 110, 50));
-                    statusBanner.setText("Account created successfully. Please sign in.");
-                    rootCardLayout.show(rootContainer, "Login");
+                    ps.executeUpdate();
                 }
+
+                statusBanner.setForeground(new Color(20, 110, 50));
+                statusBanner.setText("Account created successfully. Please sign in.");
+                rootCardLayout.show(rootContainer, "Login");
+
             } catch (IllegalArgumentException ex) {
                 regStatus.setForeground(new Color(200, 50, 70));
                 regStatus.setText("Invalid date format (Use YYYY-MM-DD).");
@@ -436,7 +519,6 @@ String pass = System.getenv("DB_PASSWORD");
         JPanel shell = new JPanel(new BorderLayout());
         shell.setBackground(bgColorful);
 
-        // Pastel Gradient-Style Purple Sidebar Navigation
         JPanel sidebar = new JPanel(new BorderLayout(10, 20));
         sidebar.setBackground(sidebarBg);
         sidebar.setPreferredSize(new Dimension(300, 0));
@@ -444,26 +526,31 @@ String pass = System.getenv("DB_PASSWORD");
 
         JPanel brandPanel = new JPanel(new GridLayout(2, 1, 2, 2));
         brandPanel.setBackground(sidebarBg);
+
         JLabel bTitle = new JLabel("MUTUAL FUND", SwingConstants.CENTER);
         bTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        bTitle.setForeground(new Color(255, 235, 250)); // Bright Soft Pink Header
+        bTitle.setForeground(new Color(255, 235, 250));
+
         JLabel bSub = new JLabel("PORTFOLIO MANAGER", SwingConstants.CENTER);
         bSub.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        bSub.setForeground(new Color(225, 200, 250)); // Soft Lavender Accent
+        bSub.setForeground(new Color(225, 200, 250));
+
         brandPanel.add(bTitle);
         brandPanel.add(bSub);
         sidebar.add(brandPanel, BorderLayout.NORTH);
 
         String[] navNames = admin ? new String[]{
-            "Add Mutual Fund", "Manage Mutual Funds", "Update Fund NAV",
-            "Add SIP Name", "Manage SIP Names", "View / Remove Users",
+            "Add Mutual Fund", "Manage Mutual Funds",
+            "Update Fund NAV", "Add SIP Name",
+            "Manage SIP Names", "View / Remove Users",
             "View Reports", "My Profile"
         } : new String[]{
-            "View Available Funds", "My Portfolio", "Buy Mutual Fund",
-            "Sell Mutual Fund Units", "Compare Funds", "View SIP Names",
+            "View Available Funds", "My Portfolio",
+            "Buy Mutual Fund", "Sell Mutual Fund Units",
+            "Compare Funds", "View SIP Names",
             "Add My SIP", "My SIPs", "My Transactions",
-            "Add Outside Investment", "Risk Assessment", "SIP Calculator",
-            "Investment Goal", "My Profile"
+            "Add Outside Investment", "Risk Assessment",
+            "SIP Calculator", "Investment Goal", "My Profile"
         };
 
         JPanel navList = new JPanel();
@@ -475,26 +562,28 @@ String pass = System.getenv("DB_PASSWORD");
         menuHeading.setFont(new Font("Segoe UI", Font.BOLD, 11));
         menuHeading.setForeground(new Color(230, 210, 245));
         menuHeading.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         navList.add(menuHeading);
         navList.add(Box.createVerticalStrut(12));
 
-        for (int i = 0; i < navNames.length; i++) {
-            final String navName = navNames[i];
+        for (String navName : navNames) {
             JButton navBtn = new JButton(navName);
             navBtn.setFont(fontMain);
             navBtn.setForeground(new Color(250, 245, 255));
-            navBtn.setBackground(new Color(165, 130, 240)); // Vibrant Pastel Purple Button Tone
+            navBtn.setBackground(new Color(165, 130, 240));
             navBtn.setFocusPainted(false);
             navBtn.setHorizontalAlignment(SwingConstants.LEFT);
             navBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
             navBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
             navBtn.setPreferredSize(new Dimension(260, 44));
+
             navBtn.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(new Color(185, 155, 250), 1),
                     BorderFactory.createEmptyBorder(8, 14, 8, 14)));
-            navBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
+            navBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
             navBtn.addActionListener(e -> executeMenuAction(navName, admin));
+
             navList.add(navBtn);
             navList.add(Box.createVerticalStrut(8));
         }
@@ -507,11 +596,12 @@ String pass = System.getenv("DB_PASSWORD");
         JButton logoutBtn = new JButton("SIGN OUT");
         logoutBtn.setFont(fontBold);
         logoutBtn.setForeground(Color.WHITE);
-        logoutBtn.setBackground(new Color(210, 80, 110)); // Soft Coral-Pink Sign Out
+        logoutBtn.setBackground(new Color(210, 80, 110));
         logoutBtn.setFocusPainted(false);
         logoutBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         logoutBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         logoutBtn.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+
         logoutBtn.addActionListener(e -> {
             currentEmail = "";
             currentRole = "USER";
@@ -519,22 +609,26 @@ String pass = System.getenv("DB_PASSWORD");
             loginPassword.setText("");
             rootCardLayout.show(rootContainer, "Login");
         });
-        sidebar.add(logoutBtn, BorderLayout.SOUTH);
 
+        sidebar.add(logoutBtn, BorderLayout.SOUTH);
         shell.add(sidebar, BorderLayout.WEST);
 
-        // Right Main Content Viewport Container
         JPanel rightContentArea = new JPanel(new BorderLayout(15, 15));
         rightContentArea.setBackground(bgColorful);
         rightContentArea.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
         JPanel headerPanel = new JPanel(new BorderLayout(5, 5));
         headerPanel.setBackground(bgColorful);
-        JLabel pageTitle = new JLabel(admin ? "Administrator Console" : "Investor Workspace");
+
+        JLabel pageTitle = new JLabel(
+                admin ? "Administrator Console" : "Investor Workspace");
         pageTitle.setFont(new Font("Segoe UI", Font.BOLD, 28));
         pageTitle.setForeground(textDark);
 
-        JLabel subTitle = new JLabel(admin ? "Manage mutual fund catalogs, user accounts, and system analytics." : "Track your investment portfolio, execute transactions, and plan financial goals.");
+        JLabel subTitle = new JLabel(admin
+                ? "Manage mutual fund catalogs, user accounts, and system analytics."
+                : "Track your investment portfolio, execute transactions, and plan financial goals.");
+
         subTitle.setFont(fontMain);
         subTitle.setForeground(textMuted);
 
@@ -542,16 +636,15 @@ String pass = System.getenv("DB_PASSWORD");
         headerPanel.add(subTitle, BorderLayout.CENTER);
         rightContentArea.add(headerPanel, BorderLayout.NORTH);
 
-        // Active Viewport Content Pane (Soft Orchid/Lavender Card Background instead of White)
         JPanel viewport = new JPanel(new BorderLayout(15, 15));
         viewport.setBackground(cardBg);
         viewport.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(215, 190, 240), 2, true),
                 BorderFactory.createEmptyBorder(25, 25, 25, 25)));
 
-        // Default Welcome Widget inside Viewport
         JPanel welcomeWidget = new JPanel(new BorderLayout(12, 12));
         welcomeWidget.setBackground(cardBg);
+
         JLabel wTitle = new JLabel(admin ? "Welcome, Administrator" : "Welcome Back");
         wTitle.setFont(fontHeading);
         wTitle.setForeground(primaryPurple);
@@ -559,6 +652,7 @@ String pass = System.getenv("DB_PASSWORD");
         JTextArea wDesc = new JTextArea(admin
                 ? "Select any option from the left navigation panel to load administrative tools, maintain fund catalogs, or review system activity reports."
                 : "Select any option from the left navigation panel to check your holdings, trade mutual fund units, calculate SIP returns, or set investment milestones.");
+
         wDesc.setFont(fontMain);
         wDesc.setForeground(textDark);
         wDesc.setLineWrap(true);
@@ -574,9 +668,9 @@ String pass = System.getenv("DB_PASSWORD");
         shell.add(rightContentArea, BorderLayout.CENTER);
 
         if (admin) {
-            this.adminViewportPanel = viewport;
+            adminViewportPanel = viewport;
         } else {
-            this.userViewportPanel = viewport;
+            userViewportPanel = viewport;
         }
 
         return shell;
@@ -624,7 +718,9 @@ String pass = System.getenv("DB_PASSWORD");
     private void loadIntoViewport(String title, JComponent comp) {
         JPanel viewport = getActiveViewport();
         if (viewport == null) return;
+
         viewport.removeAll();
+
         JPanel wrapper = new JPanel(new BorderLayout(15, 15));
         wrapper.setBackground(cardBg);
         wrapper.add(heading(title), BorderLayout.NORTH);
@@ -638,6 +734,7 @@ String pass = System.getenv("DB_PASSWORD");
     private void clearViewport() {
         JPanel viewport = getActiveViewport();
         if (viewport == null) return;
+
         viewport.removeAll();
         viewport.revalidate();
         viewport.repaint();
@@ -646,19 +743,32 @@ String pass = System.getenv("DB_PASSWORD");
     // ---------------- ADMIN FORMS & PANELS ----------------
 
     private void addFundForm() {
-        JTextField name = new JTextField(); name.setFont(fontMain);
-        JTextField amc = new JTextField(); amc.setFont(fontMain);
-        JTextField nav = new JTextField(); nav.setFont(fontMain);
+        JTextField name = new JTextField();
+        name.setFont(fontMain);
+        JTextField amc = new JTextField();
+        amc.setFont(fontMain);
+        JTextField nav = new JTextField();
+        nav.setFont(fontMain);
 
-        JComboBox<String> scheme = new JComboBox<>(new String[]{"Equity", "Debt", "Hybrid", "Index", "Other"}); scheme.setFont(fontMain);
-        JComboBox<String> risk = new JComboBox<>(new String[]{"Low", "Moderate", "High", "Very High"}); risk.setFont(fontMain);
+        JComboBox<String> scheme = new JComboBox<>(
+                new String[]{"Equity", "Debt", "Hybrid", "Index", "Other"});
+        scheme.setFont(fontMain);
+
+        JComboBox<String> risk = new JComboBox<>(
+                new String[]{"Low", "Moderate", "High", "Very High"});
+        risk.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(6, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel[] lbls = {new JLabel("Fund Name"), new JLabel("AMC Name"), new JLabel("Scheme Type"), new JLabel("Risk Level"), new JLabel("Initial NAV")};
+
+        JLabel[] lbls = {
+            new JLabel("Fund Name"), new JLabel("AMC Name"),
+            new JLabel("Scheme Type"), new JLabel("Risk Level"),
+            new JLabel("Initial NAV")
+        };
         JComponent[] comps = {name, amc, scheme, risk, nav};
-        for (int i=0; i<lbls.length; i++) {
+
+        for (int i = 0; i < lbls.length; i++) {
             lbls[i].setFont(fontMain);
             p.add(lbls[i]);
             p.add(comps[i]);
@@ -678,14 +788,21 @@ String pass = System.getenv("DB_PASSWORD");
         saveBtn.addActionListener(e -> {
             try {
                 BigDecimal n = new BigDecimal(nav.getText().trim());
-                if (name.getText().trim().isEmpty() || amc.getText().trim().isEmpty() || n.signum() <= 0) {
+                if (name.getText().trim().isEmpty()
+                        || amc.getText().trim().isEmpty()
+                        || n.signum() <= 0) {
                     message("Please provide valid fund details and positive NAV.");
                     return;
                 }
 
-                String sql = "INSERT INTO fund_catalog (fund_name, amc_name, scheme, risk_level, nav) VALUES (?, ?, ?, ?, ?)";
+                String sql = "INSERT INTO fund_catalog "
+                        + "(fund_name, amc_name, scheme, risk_level, nav) "
+                        + "VALUES (?, ?, ?, ?, ?)";
+
                 try (Connection con = connect();
-                     PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                     PreparedStatement ps = con.prepareStatement(
+                             sql, Statement.RETURN_GENERATED_KEYS)) {
+
                     ps.setString(1, name.getText().trim());
                     ps.setString(2, amc.getText().trim());
                     ps.setString(3, scheme.getSelectedItem().toString());
@@ -694,11 +811,14 @@ String pass = System.getenv("DB_PASSWORD");
                     ps.executeUpdate();
 
                     try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (rs.next()) saveNavHistory(con, rs.getInt(1), n);
+                        if (rs.next()) {
+                            saveNavHistory(con, rs.getInt(1), n);
+                        }
                     }
-                    manageCatalogInViewport("fund");
-                    message("Mutual fund added successfully.");
                 }
+
+                manageCatalogInViewport("fund");
+                message("Mutual fund added successfully.");
             } catch (NumberFormatException ex) {
                 message("Enter a valid numerical NAV.");
             } catch (SQLException ex) {
@@ -711,17 +831,27 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private void addSipNameForm() {
-        JTextField name = new JTextField(); name.setFont(fontMain);
-        JTextField fund = new JTextField(); fund.setFont(fontMain);
-        JTextField amount = new JTextField(); amount.setFont(fontMain);
-        JComboBox<String> frequency = new JComboBox<>(new String[]{"Monthly", "Quarterly"}); frequency.setFont(fontMain);
+        JTextField name = new JTextField();
+        name.setFont(fontMain);
+        JTextField fund = new JTextField();
+        fund.setFont(fontMain);
+        JTextField amount = new JTextField();
+        amount.setFont(fontMain);
+
+        JComboBox<String> frequency = new JComboBox<>(
+                new String[]{"Monthly", "Quarterly"});
+        frequency.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(5, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel[] lbls = {new JLabel("SIP Name"), new JLabel("Fund Name"), new JLabel("Frequency"), new JLabel("Minimum Amount")};
+
+        JLabel[] lbls = {
+            new JLabel("SIP Name"), new JLabel("Fund Name"),
+            new JLabel("Frequency"), new JLabel("Minimum Amount")
+        };
         JComponent[] comps = {name, fund, frequency, amount};
-        for (int i=0; i<lbls.length; i++) {
+
+        for (int i = 0; i < lbls.length; i++) {
             lbls[i].setFont(fontMain);
             p.add(lbls[i]);
             p.add(comps[i]);
@@ -741,12 +871,17 @@ String pass = System.getenv("DB_PASSWORD");
         saveBtn.addActionListener(e -> {
             try {
                 BigDecimal a = new BigDecimal(amount.getText().trim());
-                if (name.getText().trim().isEmpty() || fund.getText().trim().isEmpty() || a.signum() <= 0) {
+                if (name.getText().trim().isEmpty()
+                        || fund.getText().trim().isEmpty()
+                        || a.signum() <= 0) {
                     message("Please provide valid SIP details.");
                     return;
                 }
 
-                String sql = "INSERT INTO sip_catalog (sip_name, fund_name, frequency, minimum_amount) VALUES (?, ?, ?, ?)";
+                String sql = "INSERT INTO sip_catalog "
+                        + "(sip_name, fund_name, frequency, minimum_amount) "
+                        + "VALUES (?, ?, ?, ?)";
+
                 try (Connection con = connect();
                      PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, name.getText().trim());
@@ -754,9 +889,10 @@ String pass = System.getenv("DB_PASSWORD");
                     ps.setString(3, frequency.getSelectedItem().toString());
                     ps.setBigDecimal(4, a);
                     ps.executeUpdate();
-                    manageCatalogInViewport("sip");
-                    message("SIP catalog record added.");
                 }
+
+                manageCatalogInViewport("sip");
+                message("SIP catalog record added.");
             } catch (NumberFormatException ex) {
                 message("Enter a valid amount.");
             } catch (SQLException ex) {
@@ -770,19 +906,23 @@ String pass = System.getenv("DB_PASSWORD");
 
     private void manageCatalogInViewport(String type) {
         boolean funds = type.equals("fund");
+
         String sql = funds
                 ? "SELECT id, fund_name, amc_name, scheme, risk_level, nav FROM fund_catalog"
                 : "SELECT id, sip_name, fund_name, frequency, minimum_amount FROM sip_catalog";
+
         String title = funds ? "Manage Mutual Funds" : "Manage SIP Names";
 
         try (Connection con = connect();
              Statement st = con.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
+
             DefaultTableModel model = modelFrom(rs);
             JTable table = new JTable(model);
             table.setFont(fontMain);
             table.setRowHeight(28);
             table.getTableHeader().setFont(fontBold);
+
             JScrollPane scroll = new JScrollPane(table);
 
             JButton deleteBtn = new JButton("Delete Selected");
@@ -809,10 +949,12 @@ String pass = System.getenv("DB_PASSWORD");
                     return;
                 }
 
+                final int selectedRow = table.convertRowIndexToModel(row);
+
                 JPanel confirmBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 5));
                 confirmBar.setBackground(new Color(252, 230, 240));
                 confirmBar.setBorder(BorderFactory.createLineBorder(new Color(230, 160, 190)));
-                
+
                 JLabel warnLbl = new JLabel("Confirm deletion of selected record?");
                 warnLbl.setFont(fontMain);
                 confirmBar.add(warnLbl);
@@ -834,21 +976,24 @@ String pass = System.getenv("DB_PASSWORD");
                 panel.repaint();
 
                 yesBtn.addActionListener(ev -> {
-                    int id = Integer.parseInt(model.getValueAt(row, 0).toString());
-                    String del = funds ? "DELETE FROM fund_catalog WHERE id=?" : "DELETE FROM sip_catalog WHERE id=?";
+                    int id = Integer.parseInt(model.getValueAt(selectedRow, 0).toString());
+                    String del = funds
+                            ? "DELETE FROM fund_catalog WHERE id=?"
+                            : "DELETE FROM sip_catalog WHERE id=?";
 
                     try (Connection c = connect();
                          PreparedStatement ps = c.prepareStatement(del)) {
                         ps.setInt(1, id);
                         ps.executeUpdate();
-                        model.removeRow(row);
+                        model.removeRow(selectedRow);
+                        message("Record deleted successfully.");
+                    } catch (SQLException ex) {
+                        dbError(ex);
+                    } finally {
                         panel.remove(confirmBar);
                         panel.add(bottom, BorderLayout.SOUTH);
                         panel.revalidate();
                         panel.repaint();
-                        message("Record deleted successfully.");
-                    } catch (SQLException ex) {
-                        dbError(ex);
                     }
                 });
 
@@ -872,14 +1017,18 @@ String pass = System.getenv("DB_PASSWORD");
 
         JComboBox<String> fundCombo = new JComboBox<>();
         fundCombo.setFont(fontMain);
+
         ArrayList<Integer> ids = new ArrayList<>();
 
         try (Connection con = connect();
              Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, fund_name, nav FROM fund_catalog ORDER BY fund_name")) {
+             ResultSet rs = st.executeQuery(
+                     "SELECT id, fund_name, nav FROM fund_catalog ORDER BY fund_name")) {
+
             while (rs.next()) {
                 ids.add(rs.getInt("id"));
-                fundCombo.addItem(rs.getString("fund_name") + " | Current NAV ₹" + rs.getBigDecimal("nav"));
+                fundCombo.addItem(
+                        rs.getString("fund_name") + " | Current NAV ₹" + rs.getBigDecimal("nav"));
             }
         } catch (SQLException ex) {
             dbError(ex);
@@ -893,12 +1042,16 @@ String pass = System.getenv("DB_PASSWORD");
 
         JTextField navField = new JTextField();
         navField.setFont(fontMain);
-        
-        JLabel lbl1 = new JLabel("Select Fund"); lbl1.setFont(fontMain);
-        JLabel lbl2 = new JLabel("New NAV Value"); lbl2.setFont(fontMain);
-        
-        p.add(lbl1); p.add(fundCombo);
-        p.add(lbl2); p.add(navField);
+
+        JLabel lbl1 = new JLabel("Select Fund");
+        lbl1.setFont(fontMain);
+        JLabel lbl2 = new JLabel("New NAV Value");
+        lbl2.setFont(fontMain);
+
+        p.add(lbl1);
+        p.add(fundCombo);
+        p.add(lbl2);
+        p.add(navField);
 
         JButton saveBtn = styledButton("Update NAV");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -924,16 +1077,17 @@ String pass = System.getenv("DB_PASSWORD");
                 }
 
                 try (Connection con = connect()) {
-                    String sql = "UPDATE fund_catalog SET nav=? WHERE id=?";
-                    try (PreparedStatement ps = con.prepareStatement(sql)) {
+                    try (PreparedStatement ps =
+                                 con.prepareStatement("UPDATE fund_catalog SET nav=? WHERE id=?")) {
                         ps.setBigDecimal(1, nav);
                         ps.setInt(2, id);
                         ps.executeUpdate();
                     }
                     saveNavHistory(con, id, nav);
-                    updateFundNavForm();
-                    message("Fund NAV updated successfully.");
                 }
+
+                updateFundNavForm();
+                message("Fund NAV updated successfully.");
             } catch (NumberFormatException ex) {
                 message("Enter a valid numeric NAV.");
             } catch (SQLException ex) {
@@ -942,7 +1096,6 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Update Fund NAV", p);
     }
 
@@ -956,17 +1109,20 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private void manageUsersInViewport() {
-        String sql = "SELECT name, email, phone, CATEGORY FROM users WHERE UPPER(CATEGORY)='USER'";
+        String sql = "SELECT name, email, phone, CATEGORY "
+                + "FROM users WHERE UPPER(CATEGORY)='USER'";
 
         try (Connection con = connect();
              Statement st = con.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
 
             DefaultTableModel model = modelFrom(rs);
+
             JTable table = new JTable(model);
             table.setFont(fontMain);
             table.setRowHeight(28);
             table.getTableHeader().setFont(fontBold);
+
             JScrollPane scroll = new JScrollPane(table);
 
             JButton removeBtn = new JButton("Remove Selected User");
@@ -993,12 +1149,13 @@ String pass = System.getenv("DB_PASSWORD");
                     return;
                 }
 
-                String email = model.getValueAt(row, 1).toString();
+                final int selectedRow = table.convertRowIndexToModel(row);
+                String email = model.getValueAt(selectedRow, 1).toString();
 
                 JPanel confirmBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 5));
                 confirmBar.setBackground(new Color(252, 230, 240));
                 confirmBar.setBorder(BorderFactory.createLineBorder(new Color(230, 160, 190)));
-                
+
                 JLabel warnLbl = new JLabel("Remove user " + email + "?");
                 warnLbl.setFont(fontMain);
                 confirmBar.add(warnLbl);
@@ -1021,24 +1178,25 @@ String pass = System.getenv("DB_PASSWORD");
 
                 yesBtn.addActionListener(ev -> {
                     String del = "DELETE FROM users WHERE email=? AND UPPER(CATEGORY)='USER'";
+
                     try (Connection c = connect();
                          PreparedStatement ps = c.prepareStatement(del)) {
                         ps.setString(1, email);
                         int count = ps.executeUpdate();
 
-                        panel.remove(confirmBar);
-                        panel.add(bottom, BorderLayout.SOUTH);
-                        panel.revalidate();
-                        panel.repaint();
-
                         if (count > 0) {
-                            model.removeRow(row);
+                            model.removeRow(selectedRow);
                             message("User removed successfully.");
                         } else {
                             message("User not found.");
                         }
                     } catch (SQLException ex) {
                         dbError(ex);
+                    } finally {
+                        panel.remove(confirmBar);
+                        panel.add(bottom, BorderLayout.SOUTH);
+                        panel.revalidate();
+                        panel.repaint();
                     }
                 });
 
@@ -1064,16 +1222,20 @@ String pass = System.getenv("DB_PASSWORD");
 
         JComboBox<String> fundCombo = new JComboBox<>();
         fundCombo.setFont(fontMain);
+
         ArrayList<Integer> ids = new ArrayList<>();
         ArrayList<BigDecimal> navs = new ArrayList<>();
 
         try (Connection con = connect();
              Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, fund_name, nav FROM fund_catalog ORDER BY fund_name")) {
+             ResultSet rs = st.executeQuery(
+                     "SELECT id, fund_name, nav FROM fund_catalog ORDER BY fund_name")) {
+
             while (rs.next()) {
                 ids.add(rs.getInt("id"));
                 navs.add(rs.getBigDecimal("nav"));
-                fundCombo.addItem(rs.getString("fund_name") + " | NAV ₹" + rs.getBigDecimal("nav"));
+                fundCombo.addItem(
+                        rs.getString("fund_name") + " | NAV ₹" + rs.getBigDecimal("nav"));
             }
         } catch (SQLException ex) {
             dbError(ex);
@@ -1087,12 +1249,16 @@ String pass = System.getenv("DB_PASSWORD");
 
         JTextField unitsField = new JTextField();
         unitsField.setFont(fontMain);
-        
-        JLabel lbl1 = new JLabel("Select Fund"); lbl1.setFont(fontMain);
-        JLabel lbl2 = new JLabel("Units to Buy"); lbl2.setFont(fontMain);
-        
-        p.add(lbl1); p.add(fundCombo);
-        p.add(lbl2); p.add(unitsField);
+
+        JLabel lbl1 = new JLabel("Select Fund");
+        lbl1.setFont(fontMain);
+        JLabel lbl2 = new JLabel("Units to Buy");
+        lbl2.setFont(fontMain);
+
+        p.add(lbl1);
+        p.add(fundCombo);
+        p.add(lbl2);
+        p.add(unitsField);
 
         JButton buyBtn = styledButton("Confirm Purchase");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -1108,24 +1274,26 @@ String pass = System.getenv("DB_PASSWORD");
         buyBtn.addActionListener(e -> {
             int idx = fundCombo.getSelectedIndex();
             if (idx < 0) return;
-            int id = ids.get(idx);
 
+            int id = ids.get(idx);
             try {
                 BigDecimal units = new BigDecimal(unitsField.getText().trim());
                 BigDecimal nav = navs.get(idx);
+
                 if (units.signum() <= 0) {
                     message("Units must be greater than zero.");
                     return;
                 }
-                buyFundForm();
-                recordTransaction(id, "BUY", units, nav);
+
+                if (recordTransaction(id, "BUY", units, nav)) {
+                    buyFundForm();
+                }
             } catch (NumberFormatException ex) {
                 message("Enter valid units.");
             }
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Buy Mutual Fund", p);
     }
 
@@ -1135,19 +1303,31 @@ String pass = System.getenv("DB_PASSWORD");
 
         JComboBox<String> fundCombo = new JComboBox<>();
         fundCombo.setFont(fontMain);
+
         ArrayList<Integer> ids = new ArrayList<>();
         ArrayList<BigDecimal> ownedList = new ArrayList<>();
 
+        String sql = "SELECT DISTINCT f.id, f.fund_name "
+                + "FROM fund_transactions t "
+                + "JOIN fund_catalog f ON t.fund_id=f.id "
+                + "WHERE t.user_email=? ORDER BY f.fund_name";
+
         try (Connection con = connect();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT DISTINCT f.id, f.fund_name FROM fund_transactions t JOIN fund_catalog f ON t.fund_id=f.id WHERE t.user_email='" + currentEmail + "'")) {
-            while (rs.next()) {
-                int fid = rs.getInt("id");
-                BigDecimal owned = getOwnedUnits(fid);
-                if (owned.signum() > 0) {
-                    ids.add(fid);
-                    ownedList.add(owned);
-                    fundCombo.addItem(rs.getString("fund_name") + " | Owned Units: " + owned);
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, currentEmail);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int fid = rs.getInt("id");
+                    BigDecimal owned = getOwnedUnits(con, fid);
+
+                    if (owned.signum() > 0) {
+                        ids.add(fid);
+                        ownedList.add(owned);
+                        fundCombo.addItem(
+                                rs.getString("fund_name") + " | Owned Units: " + owned);
+                    }
                 }
             }
         } catch (SQLException ex) {
@@ -1156,12 +1336,14 @@ String pass = System.getenv("DB_PASSWORD");
         }
 
         if (ids.isEmpty()) {
-            loadIntoViewport("Sell Mutual Fund Units", new JLabel("You do not own units in any fund."));
+            loadIntoViewport("Sell Mutual Fund Units",
+                    new JLabel("You do not own units in any fund."));
             return;
         }
 
-        JLabel ownedLabel = new JLabel(ownedList.isEmpty() ? "0" : ownedList.get(0).toString());
+        JLabel ownedLabel = new JLabel(ownedList.get(0).toString());
         ownedLabel.setFont(fontBold);
+
         JTextField unitsField = new JTextField();
         unitsField.setFont(fontMain);
 
@@ -1172,13 +1354,19 @@ String pass = System.getenv("DB_PASSWORD");
             }
         });
 
-        JLabel l1 = new JLabel("Select Fund"); l1.setFont(fontMain);
-        JLabel l2 = new JLabel("Units Owned"); l2.setFont(fontMain);
-        JLabel l3 = new JLabel("Units to Sell"); l3.setFont(fontMain);
+        JLabel l1 = new JLabel("Select Fund");
+        l1.setFont(fontMain);
+        JLabel l2 = new JLabel("Units Owned");
+        l2.setFont(fontMain);
+        JLabel l3 = new JLabel("Units to Sell");
+        l3.setFont(fontMain);
 
-        p.add(l1); p.add(fundCombo);
-        p.add(l2); p.add(ownedLabel);
-        p.add(l3); p.add(unitsField);
+        p.add(l1);
+        p.add(fundCombo);
+        p.add(l2);
+        p.add(ownedLabel);
+        p.add(l3);
+        p.add(unitsField);
 
         JButton sellBtn = styledButton("Confirm Sale");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -1194,18 +1382,26 @@ String pass = System.getenv("DB_PASSWORD");
         sellBtn.addActionListener(e -> {
             int idx = fundCombo.getSelectedIndex();
             if (idx < 0) return;
-            int id = ids.get(idx);
 
+            int id = ids.get(idx);
             try {
-                BigDecimal owned = ownedList.get(idx);
                 BigDecimal units = new BigDecimal(unitsField.getText().trim());
+                BigDecimal owned;
+                BigDecimal nav;
+
+                try (Connection con = connect()) {
+                    owned = getOwnedUnits(con, id);
+                    nav = getNav(con, id);
+                }
+
                 if (units.signum() <= 0 || units.compareTo(owned) > 0) {
                     message("Enter a valid number of units within your holdings.");
                     return;
                 }
-                BigDecimal nav = getNav(id);
-                sellFundForm();
-                recordTransaction(id, "SELL", units, nav);
+
+                if (recordTransaction(id, "SELL", units, nav)) {
+                    sellFundForm();
+                }
             } catch (NumberFormatException ex) {
                 message("Enter valid units.");
             } catch (SQLException ex) {
@@ -1214,26 +1410,28 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Sell Mutual Fund Units", p);
     }
 
-    private BigDecimal getNav(int id) throws SQLException {
+    private BigDecimal getNav(Connection con, int id) throws SQLException {
         String sql = "SELECT nav FROM fund_catalog WHERE id=?";
-        try (Connection con = connect();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getBigDecimal(1);
+                if (rs.next()) {
+                    return rs.getBigDecimal(1);
+                }
             }
         }
         return BigDecimal.ZERO;
     }
 
-    private BigDecimal getOwnedUnits(int id) throws SQLException {
-        String sql = "SELECT COALESCE(SUM(CASE WHEN action_type='BUY' THEN units ELSE -units END),0) FROM fund_transactions WHERE user_email=? AND fund_id=?";
-        try (Connection con = connect();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+    private BigDecimal getOwnedUnits(Connection con, int id) throws SQLException {
+        String sql = "SELECT COALESCE(SUM("
+                + "CASE WHEN action_type='BUY' THEN units ELSE -units END),0) "
+                + "FROM fund_transactions WHERE user_email=? AND fund_id=?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, currentEmail);
             ps.setInt(2, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -1243,10 +1441,14 @@ String pass = System.getenv("DB_PASSWORD");
         }
     }
 
-    private void recordTransaction(int id, String action, BigDecimal units, BigDecimal nav) {
-        String sql = "INSERT INTO fund_transactions (user_email, fund_id, action_type, units, nav) VALUES (?, ?, ?, ?, ?)";
+    private boolean recordTransaction(int id, String action, BigDecimal units, BigDecimal nav) {
+        String sql = "INSERT INTO fund_transactions "
+                + "(user_email, fund_id, action_type, units, nav) "
+                + "VALUES (?, ?, ?, ?, ?)";
+
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, currentEmail);
             ps.setInt(2, id);
             ps.setString(3, action);
@@ -1254,28 +1456,49 @@ String pass = System.getenv("DB_PASSWORD");
             ps.setBigDecimal(5, nav);
             ps.executeUpdate();
 
-            message(action + " recorded successfully.\nUnits: " + units + "\nNAV: ₹" + nav + "\nTotal Value: ₹" + units.multiply(nav));
+            message(action + " recorded successfully.\n"
+                    + "Units: " + units
+                    + "\nNAV: ₹" + money(nav)
+                    + "\nTotal Value: ₹" + money(units.multiply(nav)));
+            return true;
         } catch (SQLException ex) {
             dbError(ex);
+            return false;
         }
     }
 
     private void addOutsideInvestmentForm() {
-        JTextField name = new JTextField(); name.setFont(fontMain);
-        JTextField amc = new JTextField(); amc.setFont(fontMain);
-        JTextField units = new JTextField(); units.setFont(fontMain);
-        JTextField buyNav = new JTextField(); buyNav.setFont(fontMain);
-        JTextField currentNav = new JTextField(); currentNav.setFont(fontMain);
+        JTextField name = new JTextField();
+        name.setFont(fontMain);
+        JTextField amc = new JTextField();
+        amc.setFont(fontMain);
+        JTextField units = new JTextField();
+        units.setFont(fontMain);
+        JTextField buyNav = new JTextField();
+        buyNav.setFont(fontMain);
+        JTextField currentNav = new JTextField();
+        currentNav.setFont(fontMain);
 
-        JComboBox<String> scheme = new JComboBox<>(new String[]{"Equity", "Debt", "Hybrid", "Index", "Other"}); scheme.setFont(fontMain);
-        JComboBox<String> risk = new JComboBox<>(new String[]{"Low", "Moderate", "High", "Very High"}); risk.setFont(fontMain);
+        JComboBox<String> scheme = new JComboBox<>(
+                new String[]{"Equity", "Debt", "Hybrid", "Index", "Other"});
+        scheme.setFont(fontMain);
+
+        JComboBox<String> risk = new JComboBox<>(
+                new String[]{"Low", "Moderate", "High", "Very High"});
+        risk.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(8, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel[] lbls = {new JLabel("Fund Name"), new JLabel("AMC Name"), new JLabel("Scheme"), new JLabel("Risk Level"), new JLabel("Units"), new JLabel("Purchase NAV"), new JLabel("Current NAV")};
+
+        JLabel[] lbls = {
+            new JLabel("Fund Name"), new JLabel("AMC Name"),
+            new JLabel("Scheme"), new JLabel("Risk Level"),
+            new JLabel("Units"), new JLabel("Purchase NAV"),
+            new JLabel("Current NAV")
+        };
         JComponent[] comps = {name, amc, scheme, risk, units, buyNav, currentNav};
-        for (int i=0; i<lbls.length; i++) {
+
+        for (int i = 0; i < lbls.length; i++) {
             lbls[i].setFont(fontMain);
             p.add(lbls[i]);
             p.add(comps[i]);
@@ -1298,12 +1521,17 @@ String pass = System.getenv("DB_PASSWORD");
                 BigDecimal b = new BigDecimal(buyNav.getText().trim());
                 BigDecimal c = new BigDecimal(currentNav.getText().trim());
 
-                if (name.getText().trim().isEmpty() || u.signum() <= 0 || b.signum() <= 0 || c.signum() <= 0) {
+                if (name.getText().trim().isEmpty()
+                        || u.signum() <= 0 || b.signum() <= 0 || c.signum() <= 0) {
                     message("Enter valid positive numbers for outside investment.");
                     return;
                 }
 
-                String sql = "INSERT INTO outside_holdings (user_email, fund_name, amc_name, scheme, risk_level, units, purchase_nav, current_nav) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                String sql = "INSERT INTO outside_holdings "
+                        + "(user_email, fund_name, amc_name, scheme, risk_level, "
+                        + "units, purchase_nav, current_nav) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
                 try (Connection con = connect();
                      PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, currentEmail);
@@ -1315,9 +1543,10 @@ String pass = System.getenv("DB_PASSWORD");
                     ps.setBigDecimal(7, b);
                     ps.setBigDecimal(8, c);
                     ps.executeUpdate();
-                    addOutsideInvestmentForm();
-                    message("Outside investment recorded.");
                 }
+
+                addOutsideInvestmentForm();
+                message("Outside investment recorded.");
             } catch (NumberFormatException ex) {
                 message("Enter valid numeric values.");
             } catch (SQLException ex) {
@@ -1326,7 +1555,6 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Add Outside Investment", p);
     }
 
@@ -1342,12 +1570,14 @@ String pass = System.getenv("DB_PASSWORD");
         String sql = "SELECT f.fund_name, "
                 + "SUM(CASE WHEN t.action_type='BUY' THEN t.units ELSE -t.units END) AS units, "
                 + "SUM(CASE WHEN t.action_type='BUY' THEN t.units*t.nav ELSE 0 END) AS bought, "
-                + "SUM(CASE WHEN t.action_type='SELL' THEN t.units*t.nav ELSE 0 END) AS sold, f.nav FROM fund_transactions t "
+                + "SUM(CASE WHEN t.action_type='SELL' THEN t.units*t.nav ELSE 0 END) AS sold, "
+                + "f.nav FROM fund_transactions t "
                 + "JOIN fund_catalog f ON t.fund_id=f.id "
                 + "WHERE t.user_email=? GROUP BY f.id, f.fund_name, f.nav";
 
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setString(1, currentEmail);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -1363,45 +1593,53 @@ String pass = System.getenv("DB_PASSWORD");
                     current = current.add(value);
                     sold = sold.add(sale);
 
-                    report.append("• ").append(rs.getString("fund_name"))
+                    report.append("• ")
+                            .append(rs.getString("fund_name"))
                             .append(" | Units: ").append(units)
-                            .append(" | Current Value: ₹").append(value).append("\n");
+                            .append(" | Current Value: ₹").append(money(value))
+                            .append("\n");
                 }
             }
 
-            String outside = "SELECT fund_name, units, purchase_nav, current_nav FROM outside_holdings WHERE user_email=?";
+            String outside = "SELECT fund_name, units, purchase_nav, current_nav "
+                    + "FROM outside_holdings WHERE user_email=?";
+
             try (PreparedStatement ps2 = con.prepareStatement(outside)) {
                 ps2.setString(1, currentEmail);
+
                 try (ResultSet rs = ps2.executeQuery()) {
                     report.append("\nOUTSIDE INVESTMENTS:\n");
                     while (rs.next()) {
                         BigDecimal u = rs.getBigDecimal("units");
                         BigDecimal b = rs.getBigDecimal("purchase_nav");
                         BigDecimal c = rs.getBigDecimal("current_nav");
-                        BigDecimal buyValue = u.multiply(b);
-                        BigDecimal currentValue = u.multiply(c);
 
-                        invested = invested.add(buyValue);
+                        invested = invested.add(u.multiply(b));
+                        BigDecimal currentValue = u.multiply(c);
                         current = current.add(currentValue);
 
-                        report.append("• ").append(rs.getString("fund_name"))
+                        report.append("• ")
+                                .append(rs.getString("fund_name"))
                                 .append(" | Units: ").append(u)
-                                .append(" | Current Value: ₹").append(currentValue).append("\n");
+                                .append(" | Current Value: ₹").append(money(currentValue))
+                                .append("\n");
                     }
                 }
             }
 
             BigDecimal profit = current.add(sold).subtract(invested);
             BigDecimal percent = BigDecimal.ZERO;
+
             if (invested.signum() > 0) {
-                percent = profit.multiply(new BigDecimal("100")).divide(invested, 2, RoundingMode.HALF_UP);
+                percent = profit.multiply(new BigDecimal("100"))
+                        .divide(invested, 2, RoundingMode.HALF_UP);
             }
 
             report.append("\n--------------------------------------------------\n")
-                    .append("Total Amount Invested: ₹").append(invested).append("\n")
-                    .append("Current Portfolio Value: ₹").append(current).append("\n")
-                    .append("Amount Received from Sales: ₹").append(sold).append("\n")
-                    .append("Overall Profit/Loss: ₹").append(profit).append("\n")
+                    .append("Total Amount Invested: ₹").append(money(invested)).append("\n")
+                    .append("Current Portfolio Value: ₹").append(money(current)).append("\n")
+                    .append("Amount Received from Sales: ₹").append(money(sold)).append("\n")
+                    .append("Overall Profit/Loss: ₹").append(money(profit)).append("\n")
                     .append("Percentage Return: ").append(percent).append("%");
 
             JTextArea area = new JTextArea(report.toString());
@@ -1409,6 +1647,7 @@ String pass = System.getenv("DB_PASSWORD");
             area.setEditable(false);
             area.setBackground(cardBg);
             area.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
             loadIntoViewport("My Portfolio", new JScrollPane(area));
         } catch (SQLException ex) {
             dbError(ex);
@@ -1417,9 +1656,11 @@ String pass = System.getenv("DB_PASSWORD");
 
     private void compareFundsInViewport() {
         String sql = "SELECT id, fund_name FROM fund_catalog";
+
         try (Connection con = connect();
              Statement st = con.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
+
             ArrayList<Integer> ids = new ArrayList<>();
             ArrayList<String> names = new ArrayList<>();
 
@@ -1429,13 +1670,15 @@ String pass = System.getenv("DB_PASSWORD");
             }
 
             if (names.size() < 2) {
-                loadIntoViewport("Compare Funds", new JLabel("At least two funds are required in catalog to compare."));
+                loadIntoViewport("Compare Funds",
+                        new JLabel("At least two funds are required in catalog to compare."));
                 return;
             }
 
             JList<String> list = new JList<>(names.toArray(new String[0]));
             list.setFont(fontMain);
             list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+
             JScrollPane listScroll = new JScrollPane(list);
             listScroll.setPreferredSize(new Dimension(300, 180));
 
@@ -1443,9 +1686,10 @@ String pass = System.getenv("DB_PASSWORD");
 
             JPanel p = new JPanel(new BorderLayout(12, 12));
             p.setBackground(cardBg);
-            
+
             JLabel lbl = new JLabel("Select at least two funds to compare (Ctrl/Cmd + Click):");
             lbl.setFont(fontMain);
+
             p.add(lbl, BorderLayout.NORTH);
             p.add(listScroll, BorderLayout.CENTER);
             p.add(compareBtn, BorderLayout.SOUTH);
@@ -1464,7 +1708,8 @@ String pass = System.getenv("DB_PASSWORD");
                 try (Connection c = connect()) {
                     for (int index : selected) {
                         int id = ids.get(index);
-                        String q = "SELECT fund_name, scheme, risk_level, nav FROM fund_catalog WHERE id=?";
+                        String q = "SELECT fund_name, scheme, risk_level, nav "
+                                + "FROM fund_catalog WHERE id=?";
 
                         try (PreparedStatement ps = c.prepareStatement(q)) {
                             ps.setInt(1, id);
@@ -1477,10 +1722,12 @@ String pass = System.getenv("DB_PASSWORD");
                                 output.append("Fund: ").append(fund)
                                         .append("\nCategory: ").append(fr.getString("scheme"))
                                         .append("\nRisk: ").append(fr.getString("risk_level"))
-                                        .append("\nCurrent NAV: ₹").append(nav);
+                                        .append("\nCurrent NAV: ₹").append(money(nav));
 
-                                String h = "SELECT nav FROM nav_history WHERE fund_id=? ORDER BY nav_date ASC LIMIT 1";
-                                String h2 = "SELECT nav FROM nav_history WHERE fund_id=? ORDER BY nav_date DESC LIMIT 1";
+                                String h = "SELECT nav FROM nav_history "
+                                        + "WHERE fund_id=? ORDER BY nav_date ASC, id ASC LIMIT 1";
+                                String h2 = "SELECT nav FROM nav_history "
+                                        + "WHERE fund_id=? ORDER BY nav_date DESC, id DESC LIMIT 1";
 
                                 BigDecimal oldNav = null;
                                 BigDecimal newNav = null;
@@ -1500,8 +1747,12 @@ String pass = System.getenv("DB_PASSWORD");
                                 }
 
                                 if (oldNav != null && newNav != null && oldNav.signum() > 0) {
-                                    BigDecimal ret = newNav.subtract(oldNav).multiply(new BigDecimal("100")).divide(oldNav, 2, RoundingMode.HALF_UP);
+                                    BigDecimal ret = newNav.subtract(oldNav)
+                                            .multiply(new BigDecimal("100"))
+                                            .divide(oldNav, 2, RoundingMode.HALF_UP);
+
                                     output.append("\nRecorded NAV change: ").append(ret).append("%");
+
                                     if (best == null || ret.compareTo(best) > 0) {
                                         best = ret;
                                         bestName = fund;
@@ -1509,6 +1760,7 @@ String pass = System.getenv("DB_PASSWORD");
                                 } else {
                                     output.append("\nNAV history not available.");
                                 }
+
                                 output.append("\n\n");
                             }
                         }
@@ -1519,7 +1771,8 @@ String pass = System.getenv("DB_PASSWORD");
                 }
 
                 if (best != null) {
-                    output.append("Best recorded NAV performer: ").append(bestName).append(" (").append(best).append("%)");
+                    output.append("Best recorded NAV performer: ")
+                            .append(bestName).append(" (").append(best).append("%)");
                 } else {
                     output.append("Not enough NAV history to compare returns.");
                 }
@@ -1542,20 +1795,31 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private void assessRiskForm() {
-        JComboBox<String> q1 = new JComboBox<>(new String[]{"Low", "Moderate", "High"}); q1.setFont(fontMain);
-        JComboBox<String> q2 = new JComboBox<>(new String[]{"Less than 1 year", "1 to 5 years", "More than 5 years"}); q2.setFont(fontMain);
-        JComboBox<String> q3 = new JComboBox<>(new String[]{"Avoid losses", "Accept small changes", "Accept large changes"}); q3.setFont(fontMain);
+        JComboBox<String> q1 = new JComboBox<>(new String[]{"Low", "Moderate", "High"});
+        q1.setFont(fontMain);
+        JComboBox<String> q2 = new JComboBox<>(
+                new String[]{"Less than 1 year", "1 to 5 years", "More than 5 years"});
+        q2.setFont(fontMain);
+        JComboBox<String> q3 = new JComboBox<>(
+                new String[]{"Avoid losses", "Accept small changes", "Accept large changes"});
+        q3.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(4, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel l1 = new JLabel("Risk Tolerance"); l1.setFont(fontMain);
-        JLabel l2 = new JLabel("Investment Horizon"); l2.setFont(fontMain);
-        JLabel l3 = new JLabel("Market Volatility Reaction"); l3.setFont(fontMain);
 
-        p.add(l1); p.add(q1);
-        p.add(l2); p.add(q2);
-        p.add(l3); p.add(q3);
+        JLabel l1 = new JLabel("Risk Tolerance");
+        l1.setFont(fontMain);
+        JLabel l2 = new JLabel("Investment Horizon");
+        l2.setFont(fontMain);
+        JLabel l3 = new JLabel("Market Volatility Reaction");
+        l3.setFont(fontMain);
+
+        p.add(l1);
+        p.add(q1);
+        p.add(l2);
+        p.add(q2);
+        p.add(l3);
+        p.add(q3);
 
         JButton submitBtn = styledButton("Calculate Risk Profile");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -1570,13 +1834,13 @@ String pass = System.getenv("DB_PASSWORD");
 
         submitBtn.addActionListener(e -> {
             int score = q1.getSelectedIndex() + q2.getSelectedIndex() + q3.getSelectedIndex();
-            String risk;
-            if (score <= 1) risk = "Low";
-            else if (score <= 4) risk = "Moderate";
-            else risk = "High";
+            String risk = (score <= 1) ? "Low" : (score <= 4) ? "Moderate" : "High";
 
             try (Connection con = connect()) {
-                String sql = "INSERT INTO risk_assessment (user_email, risk_level, score) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE risk_level=VALUES(risk_level), score=VALUES(score)";
+                String sql = "INSERT INTO risk_assessment (user_email, risk_level, score) "
+                        + "VALUES (?, ?, ?) "
+                        + "ON DUPLICATE KEY UPDATE risk_level=VALUES(risk_level), score=VALUES(score)";
+
                 try (PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, currentEmail);
                     ps.setString(2, risk);
@@ -1585,7 +1849,8 @@ String pass = System.getenv("DB_PASSWORD");
                 }
 
                 StringBuilder output = new StringBuilder();
-                output.append("Your Risk Category: ").append(risk).append("\n\nRecommended Funds:\n");
+                output.append("Your Risk Category: ").append(risk)
+                        .append("\n\nRecommended Funds:\n");
 
                 String query = "SELECT fund_name, scheme FROM fund_catalog WHERE LOWER(risk_level)=?";
                 try (PreparedStatement ps = con.prepareStatement(query)) {
@@ -1594,9 +1859,14 @@ String pass = System.getenv("DB_PASSWORD");
                         boolean found = false;
                         while (rs.next()) {
                             found = true;
-                            output.append("\n• ").append(rs.getString("fund_name")).append(" - ").append(rs.getString("scheme"));
+                            output.append("\n• ")
+                                    .append(rs.getString("fund_name"))
+                                    .append(" - ")
+                                    .append(rs.getString("scheme"));
                         }
-                        if (!found) output.append("\nNo matching funds found in catalog.");
+                        if (!found) {
+                            output.append("\nNo matching funds found in catalog.");
+                        }
                     }
                 }
 
@@ -1604,6 +1874,7 @@ String pass = System.getenv("DB_PASSWORD");
                 area.setFont(fontMain);
                 area.setEditable(false);
                 area.setBackground(cardBg);
+
                 loadIntoViewport("Risk Assessment Results", new JScrollPane(area));
             } catch (SQLException ex) {
                 dbError(ex);
@@ -1611,13 +1882,13 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Risk Assessment", p);
     }
 
     private void addMySipForm() {
         JComboBox<String> sipList = new JComboBox<>();
         sipList.setFont(fontMain);
+
         ArrayList<String> funds = new ArrayList<>();
         ArrayList<String> frequencies = new ArrayList<>();
         ArrayList<BigDecimal> minimums = new ArrayList<>();
@@ -1625,6 +1896,7 @@ String pass = System.getenv("DB_PASSWORD");
         try (Connection con = connect();
              Statement st = con.createStatement();
              ResultSet rs = st.executeQuery("SELECT * FROM sip_catalog ORDER BY sip_name")) {
+
             while (rs.next()) {
                 sipList.addItem(rs.getString("sip_name"));
                 funds.add(rs.getString("fund_name"));
@@ -1637,23 +1909,29 @@ String pass = System.getenv("DB_PASSWORD");
         }
 
         if (funds.isEmpty()) {
-            loadIntoViewport("Add My SIP", new JLabel("No SIP plans available. Contact administrator."));
+            loadIntoViewport("Add My SIP",
+                    new JLabel("No SIP plans available. Contact administrator."));
             return;
         }
 
-        JLabel fundLabel = new JLabel(); fundLabel.setFont(fontBold);
-        JLabel frequencyLabel = new JLabel(); frequencyLabel.setFont(fontMain);
-        JLabel minimumLabel = new JLabel(); minimumLabel.setFont(fontMain);
+        JLabel fundLabel = new JLabel();
+        fundLabel.setFont(fontBold);
+        JLabel frequencyLabel = new JLabel();
+        frequencyLabel.setFont(fontMain);
+        JLabel minimumLabel = new JLabel();
+        minimumLabel.setFont(fontMain);
 
-        JTextField amount = new JTextField(); amount.setFont(fontMain);
-        JTextField date = new JTextField(); date.setFont(fontMain);
+        JTextField amount = new JTextField();
+        amount.setFont(fontMain);
+        JTextField date = new JTextField();
+        date.setFont(fontMain);
 
         Runnable updateDetails = () -> {
             int i = sipList.getSelectedIndex();
             if (i >= 0) {
                 fundLabel.setText(funds.get(i));
                 frequencyLabel.setText(frequencies.get(i));
-                minimumLabel.setText("₹" + minimums.get(i));
+                minimumLabel.setText("₹" + money(minimums.get(i)));
             }
         };
 
@@ -1663,10 +1941,14 @@ String pass = System.getenv("DB_PASSWORD");
         JPanel p = new JPanel(new GridLayout(7, 2, 12, 12));
         p.setBackground(cardBg);
 
-        JLabel[] lbls = {new JLabel("Select SIP Plan"), new JLabel("Fund Name"), new JLabel("Frequency"), new JLabel("Minimum Amount"), new JLabel("Your SIP Amount"), new JLabel("Start Date (YYYY-MM-DD)")};
+        JLabel[] lbls = {
+            new JLabel("Select SIP Plan"), new JLabel("Fund Name"),
+            new JLabel("Frequency"), new JLabel("Minimum Amount"),
+            new JLabel("Your SIP Amount"), new JLabel("Start Date (YYYY-MM-DD)")
+        };
         JComponent[] comps = {sipList, fundLabel, frequencyLabel, minimumLabel, amount, date};
-        
-        for (int i=0; i<lbls.length; i++) {
+
+        for (int i = 0; i < lbls.length; i++) {
             lbls[i].setFont(fontMain);
             p.add(lbls[i]);
             p.add(comps[i]);
@@ -1699,7 +1981,10 @@ String pass = System.getenv("DB_PASSWORD");
                     return;
                 }
 
-                String sql = "INSERT INTO user_sips (user_email, sip_name, fund_name, amount, frequency, start_date) VALUES (?, ?, ?, ?, ?, ?)";
+                String sql = "INSERT INTO user_sips "
+                        + "(user_email, sip_name, fund_name, amount, frequency, start_date) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)";
+
                 try (Connection con = connect();
                      PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, currentEmail);
@@ -1709,10 +1994,10 @@ String pass = System.getenv("DB_PASSWORD");
                     ps.setString(5, frequencies.get(i));
                     ps.setDate(6, d);
                     ps.executeUpdate();
-
-                    addMySipForm();
-                    message("Personal SIP created successfully.");
                 }
+
+                addMySipForm();
+                message("Personal SIP created successfully.");
             } catch (NumberFormatException ex) {
                 message("Enter a valid amount.");
             } catch (IllegalArgumentException ex) {
@@ -1723,12 +2008,15 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Add My SIP", p);
     }
 
     private void showMySipsInViewport() {
-        String sql = "SELECT sip_name AS `SIP Name`, fund_name AS Fund, amount AS Amount, frequency AS Frequency, start_date AS `Start Date` FROM user_sips WHERE user_email=?";
+        String sql = "SELECT sip_name AS `SIP Name`, "
+                + "fund_name AS Fund, amount AS Amount, "
+                + "frequency AS Frequency, start_date AS `Start Date` "
+                + "FROM user_sips WHERE user_email=?";
+
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, currentEmail);
@@ -1745,20 +2033,29 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private void sipCalculatorForm() {
-        JTextField amountField = new JTextField(); amountField.setFont(fontMain);
-        JTextField yearsField = new JTextField(); yearsField.setFont(fontMain);
-        JTextField rateField = new JTextField(); rateField.setFont(fontMain);
+        JTextField amountField = new JTextField();
+        amountField.setFont(fontMain);
+        JTextField yearsField = new JTextField();
+        yearsField.setFont(fontMain);
+        JTextField rateField = new JTextField();
+        rateField.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(4, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel l1 = new JLabel("Monthly SIP Amount"); l1.setFont(fontMain);
-        JLabel l2 = new JLabel("Investment Period (Years)"); l2.setFont(fontMain);
-        JLabel l3 = new JLabel("Expected Annual Return (%)"); l3.setFont(fontMain);
 
-        p.add(l1); p.add(amountField);
-        p.add(l2); p.add(yearsField);
-        p.add(l3); p.add(rateField);
+        JLabel l1 = new JLabel("Monthly SIP Amount");
+        l1.setFont(fontMain);
+        JLabel l2 = new JLabel("Investment Period (Years)");
+        l2.setFont(fontMain);
+        JLabel l3 = new JLabel("Expected Annual Return (%)");
+        l3.setFont(fontMain);
+
+        p.add(l1);
+        p.add(amountField);
+        p.add(l2);
+        p.add(yearsField);
+        p.add(l3);
+        p.add(rateField);
 
         JButton calcBtn = styledButton("Calculate Returns");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -1777,23 +2074,24 @@ String pass = System.getenv("DB_PASSWORD");
                 int years = Integer.parseInt(yearsField.getText().trim());
                 double rate = Double.parseDouble(rateField.getText().trim());
 
-                if (amount <= 0 || years <= 0 || rate < 0) {
+                if (!Double.isFinite(amount) || !Double.isFinite(rate)
+                        || amount <= 0 || years <= 0 || rate < 0) {
                     message("Enter valid positive values.");
                     return;
                 }
 
                 int months = years * 12;
                 double monthlyRate = rate / 1200.0;
-                double value;
-
-                if (monthlyRate == 0) value = amount * months;
-                else value = amount * (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate * (1 + monthlyRate);
+                double value = (monthlyRate == 0)
+                        ? amount * months
+                        : amount * (Math.pow(1 + monthlyRate, months) - 1)
+                                / monthlyRate * (1 + monthlyRate);
 
                 double invested = amount * months;
                 double profit = value - invested;
 
                 String res = "SIP CALCULATOR RESULTS\n\n"
-                        + "Monthly SIP: ₹" + amount
+                        + "Monthly SIP: ₹" + String.format("%.2f", amount)
                         + "\nPeriod: " + years + " years"
                         + "\nExpected return: " + rate + "%"
                         + "\nTotal invested: ₹" + String.format("%.2f", invested)
@@ -1813,29 +2111,39 @@ String pass = System.getenv("DB_PASSWORD");
                 loadIntoViewport("SIP Calculator", resultPanel);
             } catch (NumberFormatException ex) {
                 message("Enter valid numbers.");
+            } catch (ArithmeticException ex) {
+                message("The entered values are too large to calculate.");
             }
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("SIP Calculator", p);
     }
 
     private void investmentGoalForm() {
-        JTextField name = new JTextField(); name.setFont(fontMain);
-        JTextField target = new JTextField(); target.setFont(fontMain);
-        JTextField months = new JTextField(); months.setFont(fontMain);
+        JTextField name = new JTextField();
+        name.setFont(fontMain);
+        JTextField target = new JTextField();
+        target.setFont(fontMain);
+        JTextField months = new JTextField();
+        months.setFont(fontMain);
 
         JPanel p = new JPanel(new GridLayout(4, 2, 12, 12));
         p.setBackground(cardBg);
-        
-        JLabel l1 = new JLabel("Goal Name"); l1.setFont(fontMain);
-        JLabel l2 = new JLabel("Target Amount"); l2.setFont(fontMain);
-        JLabel l3 = new JLabel("Time Period (Months)"); l3.setFont(fontMain);
 
-        p.add(l1); p.add(name);
-        p.add(l2); p.add(target);
-        p.add(l3); p.add(months);
+        JLabel l1 = new JLabel("Goal Name");
+        l1.setFont(fontMain);
+        JLabel l2 = new JLabel("Target Amount");
+        l2.setFont(fontMain);
+        JLabel l3 = new JLabel("Time Period (Months)");
+        l3.setFont(fontMain);
+
+        p.add(l1);
+        p.add(name);
+        p.add(l2);
+        p.add(target);
+        p.add(l3);
+        p.add(months);
 
         JButton saveBtn = styledButton("Save Goal");
         JButton cancelBtn = secondaryButton("Cancel");
@@ -1859,7 +2167,10 @@ String pass = System.getenv("DB_PASSWORD");
                 }
 
                 String goalName = name.getText().trim();
-                String sql = "INSERT INTO investment_goals (user_email, goal_name, target_amount, months) VALUES (?, ?, ?, ?)";
+                String sql = "INSERT INTO investment_goals "
+                        + "(user_email, goal_name, target_amount, months) "
+                        + "VALUES (?, ?, ?, ?)";
+
                 try (Connection con = connect();
                      PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setString(1, currentEmail);
@@ -1869,9 +2180,14 @@ String pass = System.getenv("DB_PASSWORD");
                     ps.executeUpdate();
                 }
 
-                BigDecimal monthly = amount.divide(new BigDecimal(m), 2, RoundingMode.HALF_UP);
+                BigDecimal monthly = amount.divide(
+                        new BigDecimal(m), 2, RoundingMode.HALF_UP);
+
                 investmentGoalForm();
-                message("Goal saved successfully!\nGoal: " + goalName + "\nTarget: ₹" + amount + "\nMonthly investment needed: ₹" + monthly);
+                message("Goal saved successfully!\n"
+                        + "Goal: " + goalName
+                        + "\nTarget: ₹" + money(amount)
+                        + "\nMonthly investment needed: ₹" + monthly);
             } catch (NumberFormatException ex) {
                 message("Enter valid numbers.");
             } catch (SQLException ex) {
@@ -1880,12 +2196,19 @@ String pass = System.getenv("DB_PASSWORD");
         });
 
         cancelBtn.addActionListener(e -> clearViewport());
-
         loadIntoViewport("Investment Goal", p);
     }
 
     private void showMyTransactionsInViewport() {
-        String sql = "SELECT t.id AS `Transaction ID`, f.fund_name AS Fund, t.action_type AS Action, t.units AS Units, t.nav AS NAV, (t.units*t.nav) AS Value, t.transaction_date AS Date FROM fund_transactions t LEFT JOIN fund_catalog f ON t.fund_id=f.id WHERE t.user_email=? ORDER BY t.transaction_date DESC";
+        String sql = "SELECT t.id AS `Transaction ID`, "
+                + "f.fund_name AS Fund, t.action_type AS Action, "
+                + "t.units AS Units, t.nav AS NAV, "
+                + "(t.units*t.nav) AS Value, "
+                + "t.transaction_date AS Date "
+                + "FROM fund_transactions t "
+                + "LEFT JOIN fund_catalog f ON t.fund_id=f.id "
+                + "WHERE t.user_email=? ORDER BY t.transaction_date DESC";
+
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, currentEmail);
@@ -1910,13 +2233,18 @@ String pass = System.getenv("DB_PASSWORD");
             "SELECT COUNT(*) FROM outside_holdings",
             "SELECT COUNT(*) FROM user_sips"
         };
+
         String[] labels = {
-            "Available mutual funds: ", "Available SIP names: ",
-            "Registered users: ", "Buy/sell transactions: ",
-            "Outside investments: ", "Personal SIP records: "
+            "Available mutual funds: ",
+            "Available SIP names: ",
+            "Registered users: ",
+            "Buy/sell transactions: ",
+            "Outside investments: ",
+            "Personal SIP records: "
         };
 
         StringBuilder report = new StringBuilder("ADMIN SYSTEM REPORTS SUMMARY\n\n");
+
         try (Connection con = connect();
              Statement st = con.createStatement()) {
             for (int i = 0; i < queries.length; i++) {
@@ -1931,6 +2259,7 @@ String pass = System.getenv("DB_PASSWORD");
             area.setFont(fontMain);
             area.setEditable(false);
             area.setBackground(cardBg);
+
             loadIntoViewport("View Reports", new JScrollPane(area));
         } catch (SQLException ex) {
             dbError(ex);
@@ -1941,6 +2270,7 @@ String pass = System.getenv("DB_PASSWORD");
         try (Connection con = connect();
              Statement st = con.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
+
             JTable table = new JTable(modelFrom(rs));
             table.setFont(fontMain);
             table.setRowHeight(28);
@@ -1952,7 +2282,9 @@ String pass = System.getenv("DB_PASSWORD");
     }
 
     private void showProfileInViewport() {
-        String sql = "SELECT name, gender, dob, email, phone, address, CATEGORY FROM users WHERE email=?";
+        String sql = "SELECT name, gender, dob, email, phone, address, CATEGORY "
+                + "FROM users WHERE email=?";
+
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, currentEmail);
@@ -1971,6 +2303,7 @@ String pass = System.getenv("DB_PASSWORD");
                     area.setFont(fontMain);
                     area.setEditable(false);
                     area.setBackground(cardBg);
+
                     loadIntoViewport("My Profile", new JScrollPane(area));
                 } else {
                     loadIntoViewport("My Profile", new JLabel("Profile not found."));
@@ -1983,10 +2316,18 @@ String pass = System.getenv("DB_PASSWORD");
 
     private DefaultTableModel modelFrom(ResultSet rs) throws SQLException {
         ResultSetMetaData md = rs.getMetaData();
-        DefaultTableModel model = new DefaultTableModel();
+
+        DefaultTableModel model = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
         for (int i = 1; i <= md.getColumnCount(); i++) {
             model.addColumn(md.getColumnLabel(i));
         }
+
         while (rs.next()) {
             Object[] row = new Object[md.getColumnCount()];
             for (int i = 1; i <= row.length; i++) {
@@ -1994,6 +2335,7 @@ String pass = System.getenv("DB_PASSWORD");
             }
             model.addRow(row);
         }
+
         return model;
     }
 
