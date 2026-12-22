@@ -1,90 +1,83 @@
-MUTUAL FUND PORTFOLIO MANAGER
+Mutual Fund Portfolio Manager
 
-1. PROJECT INTRODUCTION
+PROJECT OVERVIEW
 
-The Mutual Fund Portfolio Manager is a Java-based desktop application developed to help users manage and track their mutual fund investments.
+The Mutual Fund Portfolio Manager is a Java-based desktop application developed using Java Swing and MySQL. It helps users manage their mutual fund portfolios, monitor portfolio performance, track transactions, and plan investments through Systematic Investment Plans (SIPs).
 
-The application provides features for managing funds, monitoring investments, calculating profits and losses, and tracking Systematic Investment Plans (SIPs).
+The application provides separate interfaces for Admin and User roles, with database connectivity implemented using JDBC.
 
-It provides separate access for users and administrators.
+FEATURES
 
-2. TECHNOLOGIES USED
-
+User Features
+- User registration and login authentication.
+- View available mutual funds.
+- Buy and sell mutual fund units.
+- View transaction history.
+- Track mutual fund portfolio performance.
+- Add and manage external mutual fund holdings.
+- Compare multiple mutual funds.
+- Perform risk assessment.
+- Calculate SIP investments.
+- Set and track investment goals.
+- Manage user profile.
+Admin Features
+- Admin login.
+- Add and manage mutual funds.
+- Update mutual fund NAV.
+- Manage SIP names.
+- View and remove users.
+- View reports.
+- Manage profile.
+TECHNOLOGIES USED
 - Programming Language: Java
-- GUI: Java Swing
-- Database Connectivity: JDBC
+- GUI: Java Swing and AWT
 - Database: MySQL
-
-3. FEATURES
-
-- User and Admin Login
-- User Account Creation
-- View Mutual Funds
-- Add and Manage Mutual Funds
-- Buy and Sell Mutual Funds
-- SIP Management
-- SIP Calculator
-- Portfolio Tracking
-- Profit and Loss Calculation
-- Outside Investment Tracking
-- Fund Comparison
-- Risk Assessment
-- Investment Goal Tracking
-- NAV History Management
-- Transaction History
-- User Management
-
-4. DATABASE DETAILS
-
-The application uses MySQL to store and manage information.
-
-The database stores:
-- User details
-- Mutual fund information
-- Investment transactions
-- SIP details
-- Portfolio information
-- Risk assessment details
-- Investment goals
-- NAV history
-
-JDBC is used to connect the Java application with the MySQL database.
-
-5. HOW TO RUN THE PROJECT
-
-Requirements:
-- Java JDK
-- MySQL Server
+- Database Connectivity: JDBC
+- IDE: IntelliJ IDEA / Eclipse / NetBeans
+- Database Tool: MySQL Workbench
+SYSTEM REQUIREMENTS
+- Java JDK 17 or later
+- MySQL Server 8.0 or later
 - MySQL Connector/J
-- Java IDE or Command Prompt
+- Java-compatible IDE or Command Prompt
+DATABASE CONFIGURATION
+1. Install and start MySQL Server.
+2. Create a database named miniproj.
+3. Execute the supplied SQL script to create the required tables.
+4. Add MySQL Connector/J to the Java project's classpath.
+5. Configure your own database username and password in the application.
+6. Ensure that the JDBC connection URL points to your local MySQL database.
+Note: Database credentials are not included in this repository. Users must configure their own credentials before running the application.
 
-Steps:
+HOW TO RUN
+1. Clone or download this repository.
+2. Open the project in your preferred Java IDE.
+3. Configure the MySQL database.
+4. Add the MySQL Connector/J library.
+5. Update the database connection settings.
+6. Compile and run MutualFundManager.java.
+7. Log in using an existing account or register a new user.
+APPLICATION MODULES
+- Authentication Module
+- Mutual Fund Management Module
+- Buy and Sell Module
+- SIP Management Module
+- Portfolio Management Module
+- Fund Comparison Module
+- Risk Assessment Module
+- Investment Goal Module
+- Transaction Management Module
+- Admin Management Module
+FUTURE ENHANCEMENTS
+- Integration with live mutual fund NAV data.
+- Interactive portfolio performance charts.
+- Enhanced investment analytics.
+- Automated SIP reminders.
+- Improved security and authentication.
+AUTHOR
 
-1. Download or clone this repository.
-2. Open the project in a Java IDE.
-3. Start the MySQL server.
-4. Create the required database.
-5. Ensure the required database tables are created using the SQL statements in the Java program.
-6. Configure the database username and password using environment variables:
-   DB_USER
-   DB_PASSWORD
-7. Add MySQL Connector/J to the project classpath.
-8. Compile and run MutualFundManager.java.
+Developed as an academic Java and Database Management project.
 
-Note: The database name and connection URL must match the values configured in the Java source code.
+LICENSE
 
-6. SCREENSHOTS
-
-Screenshots of the application can be added here to demonstrate its interface and features.
-
-7. SECURITY
-
-- Database credentials are read through environment variables.
-- Do not upload passwords or sensitive information.
-- Keep personal credentials outside the source code.
-
-8. AUTHOR
-
-M Vaijayanthi
-
-GitHub: https://github.com/MVaijayanthi
+This project is intended for educational and academic purposes.
