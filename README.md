@@ -43,9 +43,9 @@ SYSTEM REQUIREMENTS
 DATABASE CONFIGURATION
 1. Install and start MySQL Server.
 2. Create a database named miniproj.
-3. Execute the supplied SQL script to create the required tables.
+3. Create the required tables using the SQL script provided in the repository.
 4. Add MySQL Connector/J to the Java project's classpath.
-5. Configure your own database username and password in the application.
+5. Set the DB_USER and DB_PASSWORD environment variables with your MySQL credentials.
 6. Ensure that the JDBC connection URL points to your local MySQL database.
 Note: Database credentials are not included in this repository. Users must configure their own credentials before running the application.
 
