@@ -8,9 +8,9 @@ import java.util.ArrayList;
 
 public class MutualFundManager extends JFrame {
 
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/miniproj";
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "vaiju@2506";
+   String url = "jdbc:mysql://localhost:3306/miniproj";
+String user = System.getenv("DB_USER");
+String pass = System.getenv("DB_PASSWORD");
 
     // Pastel Neumorphic Purple/Pink Gradient-Inspired Theme (No White)
     private final Font fontMain = new Font("Segoe UI", Font.PLAIN, 14);
